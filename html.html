@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pemain Video HLS</title>
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            margin-top: 20px;
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        }
+        
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: black;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+        }
+        
+        #video {
+            width: 100%;
+            display: block;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        
+        .btn {
+            background: linear-gradient(to right, #3498db, #2980b9);
+            color: white;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.2);
+        }
+        
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 8px rgba(0, 0, 0, 0.3);
+        }
+        
+        .btn:active {
+            transform: translateY(1px);
+        }
+        
+        .btn i {
+            margin-right: 8px;
+        }
+        
+        .volume-control {
+            display: flex;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 50px;
+            padding: 5px 15px;
+        }
+        
+        .volume-control button {
+            background: none;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            padding: 5px;
+        }
+        
+        .volume-control input {
+            width: 100px;
+            margin: 0 10px;
+        }
+        
+        .status {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+        }
+        
+        .url-input {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            border: 2px solid #3498db;
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+            font-size: 16px;
+        }
+        
+        .url-input:focus {
+            outline: none;
+            border-color: #2ecc71;
+        }
+        
+        .auto-refresh-active {
+            background: linear-gradient(to right, #e74c3c, #c0392b) !important;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        
+        .instructions {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        
+        .instructions h3 {
+            margin-bottom: 10px;
+            color: #3498db;
+        }
+        
+        .instructions ul {
+            margin-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+        }
+        
+        @media (max-width: 600px) {
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+            
+            .btn {
+                width: 100%;
+            }
+            
+            .volume-control {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <h1>Pemain Video HLS</h1>
+    
+    <div class="container">
+        <input type="text" id="streamUrl" class="url-input" 
+               placeholder="Masukkan URL stream HLS (.m3u8) di sini" 
+               value="https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8">
+        
+        <div class="video-container">
+            <video id="video" controls></video>
+        </div>
+        
+        <div class="controls">
+            <button id="playBtn" class="btn">
+                <i>▶</i> Main
+            </button>
+            <button id="stopBtn" class="btn">
+                <i>⏹</i> Berhenti
+            </button>
+            
+            <div class="volume-control">
+                <button id="volDownBtn">
+                    <i>🔉</i>
+                </button>
+                <input type="range" id="volumeSlider" min="0" max="1" step="0.1" value="1">
+                <button id="volUpBtn">
+                    <i>🔊</i>
+                </button>
+            </div>
+            
+            <button id="refreshBtn" class="btn">
+                <i>🔄</i> Refresh
+            </button>
+            <button id="autoRefreshBtn" class="btn">
+                <i>⚡</i> Auto Refresh
+            </button>
+        </div>
+        
+        <div class="status" id="status">
+            Sedia untuk memuatkan video HLS
+        </div>
+        
+        <div class="instructions">
+            <h3>Cara Penggunaan:</h3>
+            <ul>
+                <li>Masukkan URL stream HLS (.m3u8) dalam kotak di atas</li>
+                <li>Klik "Main" untuk memulakan video</li>
+                <li>Gunakan butang "Berhenti" untuk menghentikan video</li>
+                <li>Kawal volume dengan slider atau butang volume</li>
+                <li>Klik "Refresh" untuk memuat semula video secara manual</li>
+                <li>Klik "Auto Refresh" untuk mengaktifkan/menyahaktifkan auto refresh</li>
+                <li>Apabila auto refresh aktif, video akan dimuat semula secara automatik apabila berhenti</li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            // Elemen DOM
+            const video = document.getElementById('video');
+            const streamUrlInput = document.getElementById('streamUrl');
+            const playBtn = document.getElementById('playBtn');
+            const stopBtn = document.getElementById('stopBtn');
+            const volDownBtn = document.getElementById('volDownBtn');
+            const volUpBtn = document.getElementById('volUpBtn');
+            const volumeSlider = document.getElementById('volumeSlider');
+            const refreshBtn = document.getElementById('refreshBtn');
+            const autoRefreshBtn = document.getElementById('autoRefreshBtn');
+            const statusDiv = document.getElementById('status');
+            
+            // Pembolehubah keadaan
+            let hls;
+            let autoRefreshEnabled = false;
+            let autoRefreshInterval;
+            
+            // Fungsi untuk memuatkan video HLS
+            function loadVideo() {
+                const streamUrl = streamUrlInput.value.trim();
+                
+                if (!streamUrl) {
+                    statusDiv.textContent = 'Sila masukkan URL stream HLS';
+                    return;
+                }
+                
+                statusDiv.textContent = 'Memuatkan video...';
+                
+                // Hentikan HLS sedia ada
+                if (hls) {
+                    hls.destroy();
+                }
+                
+                // Buat instance HLS baru
+                if (Hls.isSupported()) {
+                    hls = new Hls({
+                        enableWorker: false,
+                        lowLatencyMode: true,
+                        backBufferLength: 90
+                    });
+                    
+                    hls.loadSource(streamUrl);
+                    hls.attachMedia(video);
+                    
+                    hls.on(Hls.Events.MANIFEST_PARSED, function() {
+                        statusDiv.textContent = 'Video dimuatkan. Klik Main untuk bermula.';
+                        playBtn.disabled = false;
+                    });
+                    
+                    hls.on(Hls.Events.ERROR, function(event, data) {
+                        console.error('HLS Error:', data);
+                        if (data.fatal) {
+                            statusDiv.textContent = 'Ralat: ' + data.details;
+                            
+                            // Jika auto refresh aktif, cuba muat semula selepas 3 saat
+                            if (autoRefreshEnabled) {
+                                statusDiv.textContent += ' - Auto refresh akan cuba muat semula...';
+                                setTimeout(loadVideo, 3000);
+                            }
+                        }
+                    });
+                    
+                } else if (video.canPlayType('application/vnd.apple.mpegurl')) {
+                    // Sokongan untuk Safari
+                    video.src = streamUrl;
+                    video.addEventListener('loadedmetadata', function() {
+                        statusDiv.textContent = 'Video dimuatkan. Klik Main untuk bermula.';
+                        playBtn.disabled = false;
+                    });
+                } else {
+                    statusDiv.textContent = 'Pelayar anda tidak menyokong pemutaran HLS.';
+                }
+            }
+            
+            // Fungsi untuk memulakan video
+            function playVideo() {
+                video.play()
+                    .then(() => {
+                        statusDiv.textContent = 'Video sedang dimainkan';
+                    })
+                    .catch(error => {
+                        statusDiv.textContent = 'Ralat memainkan video: ' + error.message;
+                    });
+            }
+            
+            // Fungsi untuk menghentikan video
+            function stopVideo() {
+                video.pause();
+                video.currentTime = 0;
+                statusDiv.textContent = 'Video dihentikan';
+            }
+            
+            // Fungsi untuk mengurangkan volume
+            function decreaseVolume() {
+                if (video.volume > 0) {
+                    video.volume = Math.max(0, video.volume - 0.1);
+                    volumeSlider.value = video.volume;
+                }
+            }
+            
+            // Fungsi untuk menambah volume
+            function increaseVolume() {
+                if (video.volume < 1) {
+                    video.volume = Math.min(1, video.volume + 0.1);
+                    volumeSlider.value = video.volume;
+                }
+            }
+            
+            // Fungsi untuk refresh video
+            function refreshVideo() {
+                statusDiv.textContent = 'Muat semula video...';
+                loadVideo();
+            }
+            
+            // Fungsi untuk toggle auto refresh
+            function toggleAutoRefresh() {
+                autoRefreshEnabled = !autoRefreshEnabled;
+                
+                if (autoRefreshEnabled) {
+                    autoRefreshBtn.classList.add('auto-refresh-active');
+                    statusDiv.textContent = 'Auto refresh diaktifkan. Video akan dimuat semula secara automatik jika berhenti.';
+                    
+                    // Semak status video setiap 2 saat
+                    autoRefreshInterval = setInterval(() => {
+                        if (video.ended || video.paused) {
+                            statusDiv.textContent = 'Video berhenti - Auto refresh memuat semula...';
+                            refreshVideo();
+                        }
+                    }, 2000);
+                } else {
+                    autoRefreshBtn.classList.remove('auto-refresh-active');
+                    statusDiv.textContent = 'Auto refresh dinyahaktifkan.';
+                    clearInterval(autoRefreshInterval);
+                }
+            }
+            
+            // Event listeners
+            playBtn.addEventListener('click', playVideo);
+            stopBtn.addEventListener('click', stopVideo);
+            volDownBtn.addEventListener('click', decreaseVolume);
+            volUpBtn.addEventListener('click', increaseVolume);
+            refreshBtn.addEventListener('click', refreshVideo);
+            autoRefreshBtn.addEventListener('click', toggleAutoRefresh);
+            
+            volumeSlider.addEventListener('input', function() {
+                video.volume = volumeSlider.value;
+            });
+            
+            streamUrlInput.addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    loadVideo();
+                }
+            });
+            
+            // Muat video secara automatik apabila halaman dimuat
+            loadVideo();
+        });
+    </script>
+</body>
+</html>
